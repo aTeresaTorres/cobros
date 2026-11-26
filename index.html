@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mis cobros</title>
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--ink:#23262b;--mute:#7a7f87;--line:#e7e5e0;--accent:#3b4a5a;
+--ok:#3f7d5c;--okbg:#e4f1ea;--warn:#a8741a;--warnbg:#f8eed7;--bad:#b04a42;--badbg:#f7e3e0;--fut:#5a6b7d;--futbg:#e8ecf0}
+@media(prefers-color-scheme:dark){:root{--bg:#17191c;--card:#202327;--ink:#e8e8e6;--mute:#8d939b;--line:#30343a;--accent:#9db0c4;
+--ok:#7fc4a0;--okbg:#22372d;--warn:#e0b765;--warnbg:#3a3220;--bad:#e08c84;--badbg:#3b2523;--fut:#9db0c4;--futbg:#272d34}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 16px 90px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+h1{font-size:22px;margin:0;font-weight:600}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 12px}
+button:hover{border-color:var(--accent)}
+.primary{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.month{margin-top:28px}
+.mh{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:12px}
+.mh h2{margin:0;font-size:16px;text-transform:capitalize;font-weight:600}
+.mh span{color:var(--mute);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.title{font-weight:600;font-size:16px}
+.meta{color:var(--mute);font-size:13px;margin-top:2px}
+.badge{font-size:12px;padding:2px 9px;border-radius:99px;white-space:nowrap;font-weight:500}
+.completado{background:var(--okbg);color:var(--ok)}.pendiente{background:var(--warnbg);color:var(--warn)}
+.atrasado{background:var(--badbg);color:var(--bad)}.futuro{background:var(--futbg);color:var(--fut)}
+.people{margin-top:10px;display:flex;flex-direction:column;gap:5px}
+.p{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;border-radius:8px;background:var(--bg);cursor:pointer;user-select:none}
+.p:hover{outline:1px solid var(--line)}
+.p .n{display:flex;gap:8px;align-items:center}
+.dot{width:16px;height:16px;border-radius:50%;border:2px solid var(--mute);display:inline-block;flex:none}
+.p.completado .dot{background:var(--ok);border-color:var(--ok)}
+.p.atrasado .dot{border-color:var(--bad)}.p.pendiente .dot{border-color:var(--warn)}
+.p small{font-size:12px;padding:1px 7px;border-radius:99px}
+.note{margin-top:10px;font-size:13px;color:var(--mute);border-left:2px solid var(--line);padding-left:10px}
+.acts{margin-top:10px;display:flex;gap:6px;justify-content:flex-end}
+.acts button{font-size:12px;padding:3px 9px;color:var(--mute)}
+.empty{text-align:center;color:var(--mute);margin-top:60px}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);width:min(520px,94vw);padding:20px}
+dialog::backdrop{background:#0006}
+label{display:block;font-size:12px;color:var(--mute);margin:10px 0 3px}
+input,select,textarea{width:100%;font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.prow{display:grid;grid-template-columns:1fr 110px 34px;gap:6px;margin-bottom:6px}
+.foot{display:flex;justify-content:space-between;gap:8px;margin-top:16px;align-items:center}
+#sum{font-size:12px;color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Mis cobros</h1><button class="primary" id="add">+ Agregar</button></header>
+  <div id="list"></div>
+</main>
+
+<dialog id="dlg">
+  <form id="f" method="dialog">
+    <strong id="dt">Nuevo cobro</strong>
+    <label>Título</label><input id="title" required placeholder="Spotify, préstamo...">
+    <div class="row">
+      <div><label>Frecuencia</label>
+        <select id="freq">
+          <option value="once">Único</option><option value="weekly">Semanal</option>
+          <option value="biweekly">Quincenal (cada 15 días)</option><option value="monthly" selected>Mensual</option>
+          <option value="bimonthly">Bimestral</option><option value="yearly">Anual</option>
+        </select></div>
+      <div><label id="startL">Fecha de inicio</label><input type="date" id="start" required></div>
+    </div>
+    <div class="row">
+      <div><label>Fecha en que presté (opcional)</label><input type="date" id="loan"></div>
+      <div><label>Monto total</label><input type="number" id="amount" step="0.01" min="0" required></div>
+    </div>
+    <label>Personas</label>
+    <div id="people"></div>
+    <div style="display:flex;gap:6px;align-items:center">
+      <button type="button" id="addP">+ Persona</button>
+      <button type="button" id="split">Dividir igual</button>
+      <span id="sum"></span>
+    </div>
+    <label>Nota</label><textarea id="note" rows="2"></textarea>
+    <div class="foot"><button type="button" id="cancel">Cancelar</button><button class="primary" id="save">Guardar</button></div>
+  </form>
+</dialog>
+
+<script>
+const KEY='cobros_v1', SOON=14; // días para considerar "pendiente" vs "futuro"
+const $=s=>document.querySelector(s);
+const uid=()=>Math.random().toString(36).slice(2,9);
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const money=n=>Number(n||0).toLocaleString('es-MX',{style:'currency',currency:'MXN'});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(s,o={day:'numeric',month:'long'})=>parse(s).toLocaleDateString('es-MX',o);
+const FREQ={once:'Único',weekly:'Semanal',biweekly:'Quincenal',monthly:'Mensual',bimonthly:'Bimestral',yearly:'Anual'};
+
+let items=load(), editing=null;
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(d))return d}catch(e){}return seed()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){}}
+function seed(){
+  const a=uid(),b=uid(),c=uid(),d=uid(),e=uid();
+  const s=[{id:uid(),title:'Spotify',freq:'monthly',start:'2026-11-11',loan:'',amount:239,note:'Este es el inicio de mi registro',
+    people:[{id:a,name:'Jorge',amount:80},{id:b,name:'Mamá',amount:40},{id:c,name:'Tía',amount:40},{id:d,name:'Yo',amount:80}],
+    paid:{['2026-11-11|'+b]:1,['2026-11-11|'+c]:1,['2026-11-11|'+d]:1}},
+   {id:uid(),title:'Préstamo a mi mamá',freq:'once',start:'2026-12-06',loan:'2026-11-25',amount:2100,
+    note:'Dijo que me pagaba en la primera semana de diciembre o algo así',people:[{id:e,name:'Mamá',amount:2100}],paid:{}}];
+  localStorage.setItem(KEY,JSON.stringify(s));return s}
+
+// --- fechas / ocurrencias ---
+function addMonths(base,n){const d=new Date(base.getFullYear(),base.getMonth()+n,1);
+  const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(base.getDate(),last));return d}
+function nth(it,i){const s=parse(it.start);
+  switch(it.freq){case 'weekly':return new Date(s.getFullYear(),s.getMonth(),s.getDate()+7*i);
+  case 'biweekly':return new Date(s.getFullYear(),s.getMonth(),s.getDate()+15*i);
+  case 'monthly':return addMonths(s,i);case 'bimonthly':return addMonths(s,2*i);
+  case 'yearly':return addMonths(s,12*i);default:return s}}
+function occurrences(it){ // recurrentes: solo hasta el fin del mes actual
+  if(it.freq==='once')return [it.start];
+  const t=new Date(),end=new Date(t.getFullYear(),t.getMonth()+1,0),out=[];
+  for(let i=0;i<1500;i++){const d=nth(it,i);if(d>end)break;out.push(iso(d))}return out}
+function pStatus(it,date,p){
+  if(it.paid[date+'|'+p.id])return 'completado';
+  const t=new Date();t.setHours(0,0,0,0);const diff=Math.round((parse(date)-t)/864e5);
+  return diff<0?'atrasado':diff<=SOON?'pendiente':'futuro'}
+function oStatus(it,date){const st=it.people.map(p=>pStatus(it,date,p));
+  if(!st.length)return 'futuro';
+  if(st.every(s=>s==='completado'))return 'completado';
+  for(const k of ['atrasado','pendiente','futuro'])if(st.includes(k))return k}
+
+// --- render ---
+function render(){
+  const groups={};
+  items.forEach(it=>occurrences(it).forEach(d=>{(groups[d.slice(0,7)]??=[]).push({it,d})}));
+  const keys=Object.keys(groups).sort().reverse();
+  if(!keys.length){$('#list').innerHTML='<div class="empty">Sin cobros todavía. Dale a “+ Agregar”.</div>';return}
+  $('#list').innerHTML=keys.map(k=>{
+    const rows=groups[k].sort((a,b)=>a.d.localeCompare(b.d));
+    let owed=0;
+    const cards=rows.map(({it,d})=>{
+      const st=oStatus(it,d);
+      it.people.forEach(p=>{if(pStatus(it,d,p)!=='completado'&&p.name.trim().toLowerCase()!=='yo')owed+=+p.amount});
+      return `<div class="card"><div class="top"><div>
+        <div class="title">${esc(it.title)}</div>
+        <div class="meta">${it.freq==='once'?'Pago':'Toca'}: ${fmt(d,{weekday:'short',day:'numeric',month:'long'})} · ${FREQ[it.freq]} · ${money(it.amount)}${it.loan?' · Prestado: '+fmt(it.loan):''}</div>
+        </div><span class="badge ${st}">${st}</span></div>
+        <div class="people">${it.people.map(p=>{const s=pStatus(it,d,p);
+          return `<div class="p ${s}" data-t="${it.id}" data-d="${d}" data-p="${p.id}"><span class="n"><i class="dot"></i>${esc(p.name)}</span><span>${money(p.amount)} <small class="badge ${s}">${s}</small></span></div>`}).join('')}</div>
+        ${it.note?`<div class="note">${esc(it.note)}</div>`:''}
+        <div class="acts"><button data-e="${it.id}">Editar</button><button data-x="${it.id}">Eliminar</button></div></div>`}).join('');
+    const label=parse(k+'-01').toLocaleDateString('es-MX',{month:'long',year:'numeric'});
+    return `<section class="month"><div class="mh"><h2>${label}</h2><span>Por cobrar: ${money(owed)}</span></div>${cards}</section>`}).join('')}
+
+$('#list').addEventListener('click',e=>{
+  const p=e.target.closest('.p'),ed=e.target.closest('[data-e]'),x=e.target.closest('[data-x]');
+  if(p){const it=items.find(i=>i.id===p.dataset.t),k=p.dataset.d+'|'+p.dataset.p;
+    if(it.paid[k])delete it.paid[k];else it.paid[k]=1;save();render()}
+  else if(ed)openForm(items.find(i=>i.id===ed.dataset.e));
+  else if(x&&confirm('¿Eliminar este cobro y todo su historial?')){items=items.filter(i=>i.id!==x.dataset.x);save();render()}});
+
+// --- formulario ---
+function pRow(p={}){const r=document.createElement('div');r.className='prow';r.dataset.id=p.id||uid();
+  r.innerHTML=`<input placeholder="Nombre" value="${esc(p.name||'')}"><input type="number" step="0.01" min="0" placeholder="Monto" value="${p.amount??''}"><button type="button" title="Quitar">✕</button>`;
+  r.querySelector('button').onclick=()=>{r.remove();sum()};r.oninput=sum;$('#people').append(r)}
+function sum(){const t=[...document.querySelectorAll('.prow')].reduce((a,r)=>a+(+r.children[1].value||0),0);
+  $('#sum').textContent=`Suma: ${money(t)} de ${money($('#amount').value)}`}
+function openForm(it){editing=it||null;$('#dt').textContent=it?'Editar cobro':'Nuevo cobro';
+  $('#people').innerHTML='';
+  $('#title').value=it?.title||'';$('#freq').value=it?.freq||'monthly';
+  $('#start').value=it?.start||iso(new Date());$('#loan').value=it?.loan||'';
+  $('#amount').value=it?.amount??'';$('#note').value=it?.note||'';
+  (it?.people||[{}]).forEach(pRow);labelFix();sum();$('#dlg').showModal()}
+function labelFix(){$('#startL').textContent=$('#freq').value==='once'?'Fecha de pago':'Fecha de inicio (primer cobro)'}
+$('#freq').onchange=labelFix;$('#amount').oninput=sum;
+$('#add').onclick=()=>openForm();$('#addP').onclick=()=>{pRow();sum()};
+$('#cancel').onclick=()=>$('#dlg').close();
+$('#split').onclick=()=>{const rs=[...document.querySelectorAll('.prow')],t=+$('#amount').value||0;
+  if(rs.length)rs.forEach(r=>r.children[1].value=(t/rs.length).toFixed(2));sum()};
+$('#f').onsubmit=e=>{
+  const people=[...document.querySelectorAll('.prow')].filter(r=>r.children[0].value.trim())
+    .map(r=>({id:r.dataset.id,name:r.children[0].value.trim(),amount:+r.children[1].value||0}));
+  const data={title:$('#title').value.trim(),freq:$('#freq').value,start:$('#start').value,loan:$('#loan').value,
+    amount:+$('#amount').value,note:$('#note').value.trim(),people};
+  if(editing)Object.assign(editing,data);else items.push({id:uid(),paid:{},...data});
+  save();render()};
+
+// --- refresco automático ---
+render();
+setInterval(render,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+</script>
+</body>
+</html>
